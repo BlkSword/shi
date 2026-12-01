@@ -100,6 +100,11 @@ pub struct OpsConfig {
     pub strike_threshold: f64,
     /// 突击待机距离：突击手在目标这个距离外等待压制信号
     pub standoff: f64,
+    /// 时钟漂移：每个压制信道的实际衰减率相对标称值的偏差（标准差）
+    ///
+    /// 真实系统里衰减率不会完全一致（温度、湿度、器件差异）。
+    /// 突击手用标称衰减率反解时间，漂移会让估计产生**随时间累积**的误差。
+    pub clock_drift: f64,
     /// 指挥所存活到哪个 tick（None = 永不失效）
     pub command_post_until: Option<u64>,
     /// 噪声标记（淹没攻击）：每 tick 注入数
@@ -125,17 +130,20 @@ impl Default for OpsConfig {
             n_suppress_channels: 20,
             // 压制窗口必须长于「跨越战场」的时间（field_size / speed ≈ 200 tick），
             // 否则突击无人机永远赶不上 —— 这是模型设计的第一条硬约束。
-            suppress_window: 500,
+            // 窗口只需覆盖「站距 → 目标」的时间（standoff/speed = 12 tick），
+            // 再加一点余量。窗口缩短后，时钟精度会变成真瓶颈。
+            suppress_window: 100,
             clock_decay: 0.99,
             suppress_amount: 100.0,
             strike_threshold: 0.1,
-            standoff: 18.0,
+            standoff: 12.0,
+            clock_drift: 0.0,
             command_post_until: Some(0), // 默认无指挥
             noise_marks: 0,
             decoy_marks: 0,
             field_size: 200.0,
             sense_radius: 8.0,
-            attack_radius: 2.5,
+            attack_radius: 4.0,
             speed: 1.0,
             damage: 1.0,
             seed: 0,
@@ -186,7 +194,16 @@ pub struct OpsSwarm {
     pub drones: Vec<OpDrone>,
     pub targets: Vec<OpTarget>,
     pub presence_field: PheromoneField,
-    pub suppress_field: PheromoneField,
+    /// 压制信号：**广播信道**（不是空间场）
+    ///
+    /// 每个信道一个标量电平，所有目标共用（按 target_id % n_suppress_channels 分配）。
+    /// 这就是容量定律的载体：
+    /// - 信道数 >= 目标数：每个目标独占信道，突击手能确认「我这个目标被压制了」
+    /// - 信道数 < 目标数：多个目标抢同一信道，最新写入者覆盖，
+    ///   突击手读到的可能**是别的目标的压制信号**
+    pub suppress_levels: Vec<f64>,
+    /// 每个信道的实际衰减率（含漂移）
+    pub suppress_decay: Vec<f64>,
     pub tick: u64,
     pub stats: OpsStats,
     rng: Pcg64Mcg,
@@ -259,20 +276,30 @@ impl OpsSwarm {
                 .map(|_| ChannelSpec::new(0.998, 0.0))
                 .collect(),
         );
-        let suppress_field = PheromoneField::new(
-            side,
-            side,
-            (0..config.n_suppress_channels)
-                .map(|_| ChannelSpec::new(config.clock_decay, 0.0))
-                .collect(),
-        );
+        // 每个压制信道的实际衰减率 = 标称值 + 漂移
+        let suppress_decay: Vec<f64> = (0..config.n_suppress_channels)
+            .map(|_| {
+                if config.clock_drift > 0.0 {
+                    // 简化的正态：均匀分布的和近似
+                    let u = (rng.gen::<f64>() + rng.gen::<f64>() + rng.gen::<f64>()
+                        + rng.gen::<f64>()
+                        - 2.0)
+                        * 1.732;
+                    (config.clock_decay + u * config.clock_drift).clamp(0.9, 0.9999)
+                } else {
+                    config.clock_decay
+                }
+            })
+            .collect();
 
+        let n_suppress = config.n_suppress_channels;
         Self {
             config,
             drones,
             targets,
             presence_field,
-            suppress_field,
+            suppress_levels: vec![0.0; n_suppress],
+            suppress_decay,
             tick: 0,
             stats: OpsStats::default(),
             rng,
@@ -294,17 +321,22 @@ impl OpsSwarm {
     /// 返回估计的「压制后经过了多少 tick」。
     /// 若标记强度太低（无法估计），返回 None。
     pub fn estimate_elapsed(&self, strength: f64) -> Option<f64> {
+        self.estimate_elapsed_on(strength, self.config.clock_decay)
+    }
+
+    /// 用指定的衰减率反解时间。
+    ///
+    /// 突击手只知道**标称**衰减率（clock_decay），不知道每个信道的实际漂移。
+    /// 漂移会让估计误差随经过时间累积增长。
+    pub fn estimate_elapsed_on(&self, strength: f64, assumed_decay: f64) -> Option<f64> {
         let a = self.config.suppress_amount;
-        let r = self.config.clock_decay;
-        if strength <= 0.0 || r <= 0.0 || r >= 1.0 {
+        if strength <= 0.0 || assumed_decay <= 0.0 || assumed_decay >= 1.0 {
             return None;
         }
-        // 强度 >= 初始值：要么刚好写入（elapsed = 0），
-        // 要么被重复写入饱和（无法判定，视为 0）
         if strength >= a {
             return Some(0.0);
         }
-        Some((strength / a).ln() / r.ln())
+        Some((strength / a).ln() / assumed_decay.ln())
     }
 
     pub fn step(&mut self) {
@@ -336,13 +368,8 @@ impl OpsSwarm {
                     let ch = self.suppress_channel(t);
                     let fake = self.config.suppress_amount
                         * (0.6 + self.rng.gen::<f64>() * 0.35);
-                    // 单格写：和读取方式一致
-                    self.suppress_field.deposit(
-                        self.targets[t].x,
-                        self.targets[t].y,
-                        ch,
-                        fake,
-                    );
+                    // 广播写入假电平（覆盖真实电平）
+                    self.suppress_levels[ch] = fake;
                 }
             }
         }
@@ -447,13 +474,7 @@ impl OpsSwarm {
                     }
                     if let Some((t, dist)) = nearest {
                         let sch = self.suppress_channel(t);
-                        let s = self.suppress_field.sense(
-                            self.targets[t].x,
-                            self.targets[t].y,
-                            sch,
-                            1,
-                            false,
-                        );
+                        let s = self.suppress_levels[sch];
                         // 站距外且没有压制信号 → 不靠近
                         may_approach = dist <= self.config.standoff || s > 0.0;
                     }
@@ -522,37 +543,26 @@ impl OpsSwarm {
                 Role::Suppressor => {
                     // 目标已被压制（信号还很新）就不再浪费压制
                     let sch = self.suppress_channel(t);
-                    // 用单格读（不是 3x3 求和），保证「读多少、减多少」一致
-                    let existing = self.suppress_field.read(
-                        self.targets[t].x,
-                        self.targets[t].y,
-                        sch,
-                    );
+                    // 读该信道的当前电平（广播语义：不是空间读取）
+                    let existing = self.suppress_levels[sch];
                     // 注意：假标记会让 existing 变高，压制手就跳过这个目标——
                     // 这正是伪造压制信号的第二个破坏面。
                     if existing < self.config.suppress_amount * 0.5 {
                         self.targets[t].suppress = 1.0;
                         self.targets[t].last_suppress_tick = Some(self.tick);
                         self.stats.suppressions += 1;
-                        // 先清空残留再写入：否则多次压制会累积强度，
-                        // 让时钟读出一个偏小的时间（累积 > 初始值 → 估计为 0）
-                        self.suppress_field.deposit(
-                            self.targets[t].x,
-                            self.targets[t].y,
-                            sch,
-                            -existing + self.config.suppress_amount,
-                        );
+                        // 广播写入：覆盖整个信道（后来的覆盖先来的）
+                        self.suppress_levels[sch] = self.config.suppress_amount;
                     }
                     self.drones[d].state = DroneState::Working;
                 }
                 Role::Striker => {
                     let sch = self.suppress_channel(t);
-                    // 单格读，和写入保持一致（3x3 求和会把邻居的残留算进来）
-                    let strength = self.suppress_field.read(
-                        self.targets[t].x,
-                        self.targets[t].y,
-                        sch,
-                    );
+                    // 广播读取：拿到的是该信道上最后一次写入的电平
+                    //
+                    // 若多个目标共用信道，这个电平可能来自**别的目标** ——
+                    // 突击手无法判断「我这个目标到底压没压制」。
+                    let strength = self.suppress_levels[sch];
 
                     if strength > 0.0 {
                         self.stats.seen_signal += 1;
@@ -619,7 +629,10 @@ impl OpsSwarm {
 
         // ---------- 6. 场演化 ----------
         self.presence_field.step();
-        self.suppress_field.step();
+        // 每个压制信道按自己的衰减率衰减（含漂移）
+        for (lv, r) in self.suppress_levels.iter_mut().zip(self.suppress_decay.iter()) {
+            *lv *= r;
+        }
         self.targets.iter_mut().for_each(|t| {
             t.suppress *= self.config.clock_decay;
         });
