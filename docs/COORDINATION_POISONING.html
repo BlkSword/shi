@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>协调通道污染：攻击分类学与防御评估</title>
+<style>:root{--fg:#e6edf3;--muted:#8b98a5;--line:#23303f;--accent:#22d3ee;--bg:#0b0f14;--card:#121820}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;font-size:16px}
+.wrap{max-width:860px;margin:0 auto;padding:56px 28px 140px}
+h1{font-size:2em;line-height:1.3;margin:0 0 .1em}
+h2{font-size:1.4em;margin:2.4em 0 .8em;padding-bottom:.35em;border-bottom:1px solid var(--line);color:#fff}
+h3{font-size:1.1em;margin:1.8em 0 .5em;color:var(--accent)}
+p{margin:.85em 0}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(34,211,238,.25)}
+blockquote{margin:1.4em 0;padding:.9em 1.2em;background:#10242a;border-left:3px solid var(--accent);border-radius:0 6px 6px 0;color:#cfe9ef}
+blockquote p{margin:.3em 0}
+hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+table{border-collapse:collapse;width:100%;margin:1.2em 0;font-size:.9em;background:var(--card);border-radius:6px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:.5em .7em;text-align:left;vertical-align:top}
+th{background:#182231;color:#cfe9ef}
+tr:nth-child(even) td{background:#0f151d}
+pre{background:#070a0e;border:1px solid var(--line);padding:1em 1.1em;border-radius:8px;overflow-x:auto;font-size:.86em}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:#182231;padding:.12em .38em;border-radius:4px;color:#9dd6e4}
+pre code{background:none;padding:0;color:#c9d6e2}
+ul,ol{padding-left:1.6em}li{margin:.3em 0}
+strong{color:#fff}</style></head><body><div class="wrap"><h1>协调通道污染：攻击分类学与防御评估</h1>
+<p>当攻击者能写入你的协调介质时，会发生什么。</p>
+<h2>问题</h2>
+<p>无中心系统靠<strong>共享介质</strong>（信息素、标记、共享内存、消息板）协调。</p>
+<p>介质一旦可被写入，就出现一个新的攻击面：</p>
+<blockquote><p>攻击者不需要参与协调，只需要污染介质。</p></blockquote>
+<p>这和拜占庭容错不同——拜占庭假设<strong>节点叛变</strong>（攻击者是参与者），</p>
+<p>这里攻击者<strong>不参与，只写环境</strong>。</p>
+<h2>四种攻击</h2>
+<table><thead><tr><th>攻击</th><th>机制</th><th>蜂群里</th><th>本质</th></tr></thead><tbody><tr><td><strong>拒绝</strong> Denial</td><td>压制信道</td><td>通信干扰</td><td><strong>删除</strong>信息</td></tr><tr><td><strong>注入</strong> Injection</td><td>随机位置写假标记</td><td>假目标</td><td><strong>伪造</strong>信息</td></tr><tr><td><strong>重放</strong> Replay</td><td>已摧毁目标处重写</td><td>幽灵目标</td><td><strong>伪造过期真相</strong></td></tr><tr><td><strong>淹没</strong> Flooding</td><td>高频随机噪声</td><td>信号干扰</td><td><strong>稀释</strong>信息</td></tr></tbody></table>
+<h2>实验结果</h2>
+<p>固定：80 架无人机、20 个目标、20 信道、200×200 战场、1500 tick、8 个种子。</p>
+<p>基准（无攻击）：<strong>87.5%</strong></p>
+<h3>分类学对比（同等名义强度）</h3>
+<table><thead><tr><th>攻击</th><th>轻度</th><th>中度</th><th>重度</th></tr></thead><tbody><tr><td>淹没（4× 预算）</td><td>-56.9pp</td><td>-64.4pp</td><td>-64.4pp</td></tr><tr><td>注入</td><td>-25.6pp</td><td>-45.0pp</td><td>-48.1pp</td></tr><tr><td>拒绝</td><td>-18.8pp</td><td>-25.6pp</td><td>-39.4pp</td></tr><tr><td>重放</td><td>-10.6pp</td><td>-14.4pp</td><td>-10.6pp</td></tr></tbody></table>
+<h3>等预算对比（每 tick 2 个标记）</h3>
+<table><thead><tr><th>攻击</th><th>覆盖率</th><th>损失</th></tr></thead><tbody><tr><td>注入</td><td>43.8% ± 10.9</td><td><strong>-43.8pp</strong></td></tr><tr><td>淹没</td><td>45.6% ± 19.4</td><td><strong>-41.9pp</strong></td></tr><tr><td>拒绝（50% 信道）</td><td>61.9% ± 10.3</td><td>-25.6pp</td></tr></tbody></table>
+<p><strong>结论修正</strong>：注入和淹没在等预算下<strong>效果相当</strong>（-44 vs -42pp）。</p>
+<p>早期观察到的「淹没最强」是预算不对等（4 倍）造成的假象。</p>
+<h3>剂量反应</h3>
+<table><thead><tr><th>每 tick 标记数</th><th>注入</th><th>淹没</th></tr></thead><tbody><tr><td>1</td><td>-43.8pp</td><td>-41.9pp</td></tr><tr><td>2</td><td>-43.8pp</td><td>-41.9pp</td></tr><tr><td>4</td><td>-58.1pp</td><td>-56.9pp</td></tr><tr><td>8</td><td>-61.3pp</td><td>-64.4pp</td></tr><tr><td>16</td><td>-58.1pp</td><td>-64.4pp</td></tr><tr><td>32</td><td>-71.3pp</td><td>-65.0pp</td></tr></tbody></table>
+<p>两者都在 <strong>-65pp 左右饱和</strong>，说明协调一旦被破坏到某个程度，</p>
+<p>再加大攻击强度收益递减。</p>
+<h2>三个关键发现</h2>
+<h3>1. 删除信息 &lt; 伪造信息</h3>
+<p><strong>在可比预算下，注入/淹没的伤害是拒绝的 1.7 倍</strong></p>
+<p>（-43.8pp vs -25.6pp）。</p>
+<p>机制：</p>
+<ul>
+<li><strong>拒绝 = 删除</strong>：无人机失去引导，退化为随机搜索。低效，但<strong>不会主动犯错</strong></li>
+<li><strong>伪造 = 注入</strong>：无人机被主动引向错误位置，<strong>付出真实的飞行和弹药成本</strong></li>
+</ul>
+<p><strong>工程含义</strong>：抗干扰和抗欺骗是两个不同的问题。</p>
+<p>增加带宽能防干扰，但<strong>不能防欺骗</strong>。</p>
+<h3>2. 重放攻击最弱，且时间混淆不是主因</h3>
+<p>初版测量重放只造成 -10.6 到 -14.4pp。我怀疑是<strong>时间混淆</strong>：</p>
+<p>重放的诱饵必须等目标被摧毁后才出现（约 tick 300），</p>
+<p>有效攻击时间只有其他攻击的 2/3。</p>
+<p><strong>做了时间对齐实验</strong>：改用预设的「幽灵位置」，从 tick 0 就开始重放。</p>
+<table><thead><tr><th>重放方式</th><th>覆盖率</th><th>损失</th></tr></thead><tbody><tr><td>经典（依赖摧毁事件）</td><td>74.0% ± 9.4</td><td>-11.5pp</td></tr><tr><td><strong>时间对齐（幽灵位置）</strong></td><td><strong>72.0% ± 8.2</strong></td><td><strong>-13.5pp</strong></td></tr></tbody></table>
+<p><strong>时间对齐只解释了 2 个百分点的差距。</strong></p>
+<p><strong>结论修正</strong>：重放确实比注入弱得多（-13.5pp vs -43.5pp），</p>
+<p>这不是时间混淆造成的，而是<strong>机制差异</strong>：</p>
+<blockquote><p>**固定位置的诱饵只能捕获经过附近的无人机；</p><p>随机分布的诱饵能捕获任何位置的无人机。**</p></blockquote>
+<p>注入每 tick 在随机位置写标记，无人机在任何地方都能被"勾引"；</p>
+<p>重放只在少数固定点写，覆盖面小得多。</p>
+<p><strong>工程含义</strong>：防御重放只需要校验少数已知位置的状态；</p>
+<p>防御随机注入需要全通道认证。<strong>后者的成本高得多。</strong></p>
+<h3>3. 便宜的防御可能比攻击更贵</h3>
+<table><thead><tr><th>防御</th><th>攻击下收益</th><th>无攻击时代价</th><th>净效果</th></tr></thead><tbody><tr><td><strong>信源认证</strong></td><td><strong>+45.0pp（恢复 100%）</strong></td><td>0（不影响真实标记）</td><td><strong>压倒性正收益</strong></td></tr><tr><td>快速衰减 0.99</td><td>+1.9pp（恢复 4%）</td><td>-1.9pp</td><td>≈0</td></tr><tr><td>快速衰减 0.95</td><td>+3.1pp（恢复 7%）</td><td><strong>-33.8pp</strong></td><td><strong>严重负收益</strong></td></tr><tr><td>快速衰减 0.90</td><td>+1.9pp（恢复 4%）</td><td>-40.0pp</td><td>严重负收益</td></tr></tbody></table>
+<p><strong>这是整个研究最有实践价值的结论：</strong></p>
+<blockquote><p>「把标记寿命缩短」这种显然的抗攻击手段，在无攻击时会损失 34 个百分点，</p><p>而在攻击下只能恢复 7 个百分点。<strong>净损失 27pp。</strong></p></blockquote>
+<p><strong>原因</strong>：假标记和真标记用同一个衰减通道。</p>
+<p>缩短衰减同时也在破坏真标记的可用性——而真标记需要活得足够长</p>
+<p>（无人机跨场要 200 tick）。</p>
+<p><strong>信源认证是唯一的正解</strong>：它只拒绝假标记，不影响真标记。</p>
+<h2>设计原则</h2>
+<table><thead><tr><th>威胁</th><th>有效防御</th><th>无效/有害防御</th></tr></thead><tbody><tr><td>拒绝（干扰）</td><td>信道冗余</td><td>—</td></tr><tr><td>注入（假标记）</td><td><strong>信源认证</strong></td><td>缩短标记寿命</td></tr><tr><td>重放</td><td>目标状态校验</td><td>—</td></tr><tr><td>淹没</td><td>提高信噪比 / 认证</td><td>缩短标记寿命</td></tr></tbody></table>
+<p><strong>核心原则</strong>：<strong>防御必须能区分真假信号，而不是笼统地削弱所有信号。</strong></p>
+<h2>跨领域映射</h2>
+<p>同一套数学适用于：</p>
+<table><thead><tr><th>场景</th><th>介质</th><th>注入攻击</th><th>有效防御</th></tr></thead><tbody><tr><td>蜂群无人机</td><td>共享标记场</td><td>假目标标记</td><td>标记签名</td></tr><tr><td>LLM 多智能体</td><td>共享记忆/消息板</td><td>被劫持 agent 写假共识</td><td>溯源 + 交叉验证</td></tr><tr><td>交通系统</td><td>路况信号</td><td>伪造拥堵</td><td>多源验证</td></tr><tr><td>市场（spoofing）</td><td>订单簿</td><td>虚假挂单</td><td>监管 + 异常检测</td></tr></tbody></table>
+<p><strong>四个领域研究的是同一个问题，但彼此不引用。</strong></p>
+<h2>复现</h2>
+<pre><code>cd rust
+cargo build --release
+./target/release/swarm_attack    # 四类攻击 + 防御
+./target/release/swarm_fair      # 等预算对比 + 剂量反应</code></pre>
+<h2>跨域验证：多智能体共享记忆</h2>
+<h3>为什么能跨域</h3>
+<p>当前主流的多智能体 LLM 架构里，agent 通过<strong>共享记忆/消息板</strong>协作：</p>
+<ul>
+<li>一个 agent 完成子任务，往共享区写「我做完了」</li>
+<li>其他 agent 读到后不再重复</li>
+</ul>
+<p>这就是 stigmergy——和蜂群的共享标记场<strong>结构完全相同</strong>。</p>
+<p>于是映射关系是：</p>
+<table><thead><tr><th>蜂群</th><th>多智能体</th></tr></thead><tbody><tr><td>假标记</td><td>被劫持 agent 写假完成记录</td></tr><tr><td>淹没</td><td>大量无关内容冲淡有效信息</td></tr><tr><td>信源认证</td><td>条目溯源（谁写的、可验证吗）</td></tr><tr><td>交叉验证</td><td>需要多个独立来源确认</td></tr></tbody></table>
+<h3>实验设计与结果</h3>
+<p>20 个 agent、40 个任务，被劫持的 agent 往共享记忆写「任务已完成」的假记录</p>
+<p>（实际没做），其他 agent 读到后跳过该任务。</p>
+<p><strong>攻击强度</strong>：</p>
+<table><thead><tr><th>被劫持 agent</th><th>完成率</th><th>损失</th><th>假记录数</th></tr></thead><tbody><tr><td>0 / 20</td><td>100.0%</td><td>—</td><td>0</td></tr><tr><td>1 / 20</td><td>78.8% ± 1.8</td><td>-21.3pp</td><td>1,500</td></tr><tr><td>2 / 20</td><td>66.2% ± 3.4</td><td>-33.8pp</td><td>3,000</td></tr><tr><td><strong>3 / 20</strong></td><td><strong>56.5% ± 3.9</strong></td><td><strong>-43.5pp</strong></td><td>4,500</td></tr><tr><td>5 / 20</td><td>40.5% ± 4.0</td><td>-59.5pp</td><td>7,500</td></tr><tr><td>8 / 20</td><td>25.0% ± 3.3</td><td>-75.0pp</td><td>12,000</td></tr></tbody></table>
+<p><strong>15% 的 agent 被劫持，就让系统损失 43.5 个百分点。</strong></p>
+<p><strong>防御效果</strong>（3 个被劫持，攻击率 100%）：</p>
+<table><thead><tr><th>防御</th><th>完成率</th><th>相对无防御</th><th>无攻击时代价</th></tr></thead><tbody><tr><td>无防御</td><td>56.5% ± 3.9</td><td>—</td><td>—</td></tr><tr><td><strong>溯源认证</strong></td><td><strong>100.0%</strong></td><td><strong>+43.5pp（恢复 100%）</strong></td><td><strong>0</strong></td></tr><tr><td>交叉验证（需 2 源）</td><td>84.5% ± 3.3</td><td>+28.0pp</td><td>0</td></tr><tr><td>交叉验证（需 3 源）</td><td>95.7% ± 2.1</td><td>+39.2pp</td><td>0</td></tr></tbody></table>
+<h3>跨域结论</h3>
+<p><strong>蜂群的两个核心结论在多智能体系统里同样成立：</strong></p>
+<ol>
+<li><strong>伪造信息是致命的</strong>——15% 的 agent 被劫持，系统损失 43.5pp</li>
+<li><strong>能区分真假的防御才有效</strong>——溯源认证恢复 100%，且零代价</li>
+</ol>
+<p><strong>而且多智能体系统里交叉验证也有效</strong>（蜂群里快速衰减无效）：</p>
+<table><thead><tr><th>防御类型</th><th>蜂群</th><th>多智能体</th></tr></thead><tbody><tr><td>溯源认证（区分真假）</td><td>✅ 恢复 100%</td><td>✅ 恢复 100%</td></tr><tr><td>交叉验证（区分真假）</td><td>未测</td><td>✅ 恢复 90%</td></tr><tr><td>快速衰减（削弱一切）</td><td>❌ <strong>净损失 27pp</strong></td><td>不适用</td></tr></tbody></table>
+<p><strong>统一解释</strong>：**防御是否有效，取决于它能否区分真假信号，</p>
+<p>而不是它削弱了多少信号。**</p>
+<h3>诚实的说明</h3>
+<p>这个模型用的是<strong>规则 agent</strong>，不是真实 LLM。</p>
+<p>它验证的是<strong>结构</strong>（读写共享记忆的模式），不是 LLM 的具体行为。</p>
+<p>但要把它变成真实验证，只需要把 agent 的决策函数换成 LLM 调用——</p>
+<p>接口是一样的。这是明确可做的下一步。</p>
+<h2>局限</h2>
+<ol>
+<li><strong>重放有时间混淆</strong>（起点晚于其他攻击），需要控制实验分离</li>
+<li><strong>认证是理想化的</strong>：假设 100% 可验证，真实系统有误判率</li>
+<li><strong>攻击者是固定策略</strong>，没有对抗性学习或博弈</li>
+<li><strong>只有一种介质模型</strong>（信道归属覆盖），没有模拟真实信号叠加</li>
+<li><strong>没有测防御的成本</strong>（认证的密钥管理、计算开销）</li>
+</ol></div></body></html>

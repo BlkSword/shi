@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>蜂群协调：指挥所失效后的自主攻击</title>
+<style>:root{--fg:#e6edf3;--muted:#8b98a5;--line:#23303f;--accent:#22d3ee;--bg:#0b0f14;--card:#121820}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;font-size:16px}
+.wrap{max-width:860px;margin:0 auto;padding:56px 28px 140px}
+h1{font-size:2em;line-height:1.3;margin:0 0 .1em}
+h2{font-size:1.4em;margin:2.4em 0 .8em;padding-bottom:.35em;border-bottom:1px solid var(--line);color:#fff}
+h3{font-size:1.1em;margin:1.8em 0 .5em;color:var(--accent)}
+p{margin:.85em 0}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(34,211,238,.25)}
+blockquote{margin:1.4em 0;padding:.9em 1.2em;background:#10242a;border-left:3px solid var(--accent);border-radius:0 6px 6px 0;color:#cfe9ef}
+blockquote p{margin:.3em 0}
+hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+table{border-collapse:collapse;width:100%;margin:1.2em 0;font-size:.9em;background:var(--card);border-radius:6px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:.5em .7em;text-align:left;vertical-align:top}
+th{background:#182231;color:#cfe9ef}
+tr:nth-child(even) td{background:#0f151d}
+pre{background:#070a0e;border:1px solid var(--line);padding:1em 1.1em;border-radius:8px;overflow-x:auto;font-size:.86em}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:#182231;padding:.12em .38em;border-radius:4px;color:#9dd6e4}
+pre code{background:none;padding:0;color:#c9d6e2}
+ul,ol{padding-left:1.6em}li{margin:.3em 0}
+strong{color:#fff}</style></head><body><div class="wrap"><h1>蜂群协调：指挥所失效后的自主攻击</h1>
+<p>一个无中心多机协调的定量研究：无人机蜂群的指挥所被打掉后，</p>
+<p>靠有限信道的共享标记还能打成什么样。</p>
+<h2>场景</h2>
+<p>N 架无人机攻击 M 个目标。指挥所在某个时刻失效，之后蜂群只能靠</p>
+<p><strong>有限信道的共享标记</strong>（stigmergy）协调。</p>
+<p>同一套数学也适用于：搜救无人机、灾后侦察、农业植保——</p>
+<p>凡是「中心没了，一群机器要自己协调」的场景。</p>
+<h2>模型</h2>
+<h3>三种行为</h3>
+<ol>
+<li><strong>发现</strong>：无人机飞到目标附近（感知半径内）才能看到它</li>
+<li><strong>标记</strong>：发现后往信道 <code>target_id % n_channels</code> 写标记</li>
+<li><strong>跟随</strong>：其他无人机沿信道梯度飞向标记点</li>
+</ol>
+<h3>信息容量约束</h3>
+<p>关键是 <strong>信道数 &lt; 目标数时的归属冲突</strong>：</p>
+<ul>
+<li>信道数 ≥ 目标数：每个目标独占信道，跟随者被正确导向</li>
+<li>信道数 &lt; 目标数：多个目标共用信道，<strong>信道归属被最后一个发现者覆盖</strong>，</li>
+</ul>
+<p>  所有跟随者被导向同一个目标 —— 这就是羊群效应的来源</p>
+<h3>承诺式攻击</h3>
+<p>无人机只攻击被分配的目标，不做「顺路打一个」。</p>
+<p>这是因为就近攻击会掩盖协调失败——走到哪都能顺手打，跑错地方就没代价了。</p>
+<h2>实验结果</h2>
+<p>固定：目标 20 个、战场 200×200、感知半径 8、时限 2000 tick、8 个种子。</p>
+<h3>H-A：信道数决定覆盖率</h3>
+<table><thead><tr><th>信道数</th><th>覆盖率</th><th>摧毁数</th><th>达 50% 用时</th></tr></thead><tbody><tr><td>1</td><td>21.2% ± 6.9</td><td>4.2</td><td>未达成</td></tr><tr><td>2</td><td>30.6% ± 9.4</td><td>6.1</td><td>未达成</td></tr><tr><td>4</td><td>36.9% ± 9.2</td><td>7.4</td><td>1945</td></tr><tr><td>10</td><td>58.8% ± 10.9</td><td>11.8</td><td>1392</td></tr><tr><td>20</td><td><strong>68.8%</strong> ± 8.3</td><td>13.8</td><td><strong>1057</strong></td></tr><tr><td>40</td><td><strong>68.8%</strong> ± 8.3</td><td>13.8</td><td>1057</td></tr></tbody></table>
+<p><strong>两个结论：</strong></p>
+<ol>
+<li><strong>信道数从 1 到 20，覆盖率 21.2% → 68.8%，+47.5 个百分点</strong></li>
+<li><strong>信道数 ≥ 目标数（20）后完全饱和</strong>，再加信道零收益</li>
+</ol>
+<p>第 2 点意味着一条可用的设计规则：<strong>共享信道数配到目标数就够了，多了浪费。</strong></p>
+<h3>H-B：通信不足时，加无人机反而更差（核心发现）</h3>
+<table><thead><tr><th>蜂群规模</th><th>1 信道</th><th>20 信道</th></tr></thead><tbody><tr><td>10</td><td>10.0% ± 3.8</td><td>21.9% ± 5.9</td></tr><tr><td>20</td><td>14.4% ± 9.4</td><td>36.2% ± 7.9</td></tr><tr><td>40</td><td><strong>21.2%</strong> ± 6.9</td><td>68.8% ± 8.3</td></tr><tr><td>80</td><td>16.9% ± 6.5</td><td>91.9% ± 5.3</td></tr><tr><td>160</td><td>15.0% ± 6.0</td><td><strong>100%</strong></td></tr><tr><td>320</td><td><strong>10.0%</strong> ± 3.8</td><td><strong>100%</strong></td></tr></tbody></table>
+<p><strong>这是整个研究里最强的反直觉结果：</strong></p>
+<ul>
+<li><strong>20 信道（通信充足）</strong>：无人机越多越好，160 架就能 100% 覆盖</li>
+<li><strong>1 信道（通信瓶颈）</strong>：40 架时最好（21.2%），加到 320 架<strong>反而掉到 10%</strong></li>
+</ul>
+<p>机制：信道不足时所有无人机被导向同一个目标（归属冲突），</p>
+<p>规模越大，扎堆越严重，任务越完不成。</p>
+<p><strong>工程含义</strong>：<code>更多无人机 = 更强蜂群</code> 这个直觉是错的。</p>
+<p>当共享信息容量不足时，<strong>扩大规模会让系统变差</strong>。</p>
+<h3>H-C：指挥所的价值 vs 通信质量</h3>
+<table><thead><tr><th>信道数</th><th>有指挥所</th><th>无指挥所</th><th>损失</th></tr></thead><tbody><tr><td>1</td><td>100.0%</td><td>21.2%</td><td><strong>-78.8pp</strong></td></tr><tr><td>2</td><td>100.0%</td><td>30.6%</td><td>-69.4pp</td></tr><tr><td>4</td><td>100.0%</td><td>36.9%</td><td>-63.1pp</td></tr><tr><td>10</td><td>100.0%</td><td>58.8%</td><td>-41.2pp</td></tr><tr><td>20</td><td>100.0%</td><td>68.8%</td><td><strong>-31.2pp</strong></td></tr></tbody></table>
+<p><strong>有指挥所时任何信道数都是 100%</strong>（指挥所直接全局分配，不依赖标记场）。</p>
+<p>更重要的读法：<strong>通信越差，指挥所越不可替代。</strong></p>
+<ul>
+<li>通信充足（20 信道）：指挥所只值 31 个百分点</li>
+<li>通信瓶颈（1 信道）：指挥所值 79 个百分点</li>
+</ul>
+<h2>三条可用的设计规则</h2>
+<ol>
+<li><strong>共享信道数配到目标数即可，超过没有收益</strong></li>
+<li><strong>通信是瓶颈时，不要盲目扩规模</strong> —— 存在最优蜂群规模，</li>
+</ol>
+<p>   超过后性能断崖式下降（本实验中 40 架之后开始退化）</p>
+<ol>
+<li><strong>通信质量决定指挥所的冗余价值</strong> —— 通信越差，越需要指挥所备份；</li>
+</ol>
+<p>   通信够好，去中心化就够了</p>
+<h2>复现</h2>
+<pre><code>cd rust
+cargo build --release
+./target/release/swarm_exp</code></pre>
+<h2>局限</h2>
+<ol>
+<li><strong>没有时序协调</strong>：真实攻击需要压制与突击同时到达，本模型没有时钟同步</li>
+<li><strong>没有对抗</strong>：敌人不会干扰通信、不会假造标记</li>
+<li><strong>目标静止</strong>：真实目标会移动，侦察信息会过期</li>
+<li><strong>信道模型简化</strong>：用「归属覆盖」模拟冲突，而非真实的信号叠加与干扰</li>
+<li><strong>指挥所是理想化的</strong>：真实的集中指挥有通信延迟、有信息滞后</li>
+</ol></div></body></html>

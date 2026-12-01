@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>蜂群对抗：通信干扰与假标记诱骗</title>
+<style>:root{--fg:#e6edf3;--muted:#8b98a5;--line:#23303f;--accent:#22d3ee;--bg:#0b0f14;--card:#121820}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;font-size:16px}
+.wrap{max-width:860px;margin:0 auto;padding:56px 28px 140px}
+h1{font-size:2em;line-height:1.3;margin:0 0 .1em}
+h2{font-size:1.4em;margin:2.4em 0 .8em;padding-bottom:.35em;border-bottom:1px solid var(--line);color:#fff}
+h3{font-size:1.1em;margin:1.8em 0 .5em;color:var(--accent)}
+p{margin:.85em 0}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(34,211,238,.25)}
+blockquote{margin:1.4em 0;padding:.9em 1.2em;background:#10242a;border-left:3px solid var(--accent);border-radius:0 6px 6px 0;color:#cfe9ef}
+blockquote p{margin:.3em 0}
+hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+table{border-collapse:collapse;width:100%;margin:1.2em 0;font-size:.9em;background:var(--card);border-radius:6px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:.5em .7em;text-align:left;vertical-align:top}
+th{background:#182231;color:#cfe9ef}
+tr:nth-child(even) td{background:#0f151d}
+pre{background:#070a0e;border:1px solid var(--line);padding:1em 1.1em;border-radius:8px;overflow-x:auto;font-size:.86em}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:#182231;padding:.12em .38em;border-radius:4px;color:#9dd6e4}
+pre code{background:none;padding:0;color:#c9d6e2}
+ul,ol{padding-left:1.6em}li{margin:.3em 0}
+strong{color:#fff}</style></head><body><div class="wrap"><h1>蜂群对抗：通信干扰与假标记诱骗</h1>
+<p>无中心蜂群在对抗环境下的协调退化。</p>
+<h2>三个实验</h2>
+<p>固定：80 架无人机、20 个目标、200×200 战场、2000 tick、8 个种子、无指挥所。</p>
+<h3>实验 1：通信干扰</h3>
+<p>从 tick 300 起，按比例压制信道。</p>
+<table><thead><tr><th>干扰比例</th><th>20 信道</th><th>10 信道</th><th>4 信道</th></tr></thead><tbody><tr><td>0%</td><td>91.9% ± 5.3</td><td>69.4% ± 9.4</td><td>41.9% ± 6.5</td></tr><tr><td>25%</td><td>72.5% ± 5.3</td><td>57.5% ± 12.5</td><td>35.6% ± 11.5</td></tr><tr><td>50%</td><td>64.4% ± 6.8</td><td>51.2% ± 10.3</td><td>32.5% ± 11.6</td></tr><tr><td>75%</td><td>57.5% ± 7.1</td><td>43.8% ± 7.4</td><td>25.0% ± 9.3</td></tr><tr><td>100%</td><td>48.1% ± 8.4</td><td>40.0% ± 8.9</td><td>25.0% ± 10.7</td></tr></tbody></table>
+<p><strong>干扰的伤害是渐进的</strong>：20 信道下全干扰损失 43.8 个百分点，</p>
+<p>相当于把 20 信道退化到 10 信道的水平。</p>
+<h3>实验 2：假标记诱骗（更致命）</h3>
+<p>敌方每 tick 向信道注入假标记，诱导无人机飞向空地。</p>
+<table><thead><tr><th>假标记强度</th><th>20 信道</th><th>4 信道</th><th>被骗次数</th></tr></thead><tbody><tr><td>0%</td><td>91.9% ± 5.3</td><td>41.9% ± 6.5</td><td>0</td></tr><tr><td>5%</td><td>75.0% ± 13.1</td><td>36.9% ± 8.4</td><td>13,903</td></tr><tr><td>20%</td><td><strong>46.9%</strong> ± 15.1</td><td>31.2% ± 9.9</td><td>41,416</td></tr><tr><td>50%</td><td>43.8% ± 9.2</td><td>26.2% ± 10.9</td><td>69,036</td></tr><tr><td>100%</td><td>44.4% ± 10.8</td><td>22.5% ± 7.1</td><td>95,376</td></tr></tbody></table>
+<h3>实验 3：双重对抗</h3>
+<table><thead><tr><th>场景</th><th>覆盖率</th><th>相对无对抗</th></tr></thead><tbody><tr><td>无对抗</td><td>91.9%</td><td>—</td></tr><tr><td>仅干扰 50%</td><td>64.4%</td><td><strong>-27.5pp</strong></td></tr><tr><td>仅假标记 20%</td><td>46.9%</td><td><strong>-45.0pp</strong></td></tr><tr><td>干扰 50% + 假标记 20%</td><td>60.6%</td><td>-31.3pp</td></tr></tbody></table>
+<h2>三个关键发现</h2>
+<h3>1. 假标记比干扰更致命</h3>
+<p><strong>在相近强度下，诱骗造成的损失是干扰的 1.6 倍</strong>（45.0pp vs 27.5pp）。</p>
+<p>原因很直接：</p>
+<ul>
+<li><strong>干扰 = 删除信息</strong>。无人机失去引导，退化为随机搜索——虽然低效，但不会主动犯错</li>
+<li><strong>诱骗 = 注入假信息</strong>。无人机被主动引向错误位置，<strong>付出真实的飞行和弹药成本</strong></li>
+</ul>
+<p><strong>工程含义</strong>：抗干扰和抗欺骗是两个不同的问题。</p>
+<p>抗干扰靠冗余信道，抗欺骗需要<strong>标记验证机制</strong>（信源认证、多源交叉验证）。</p>
+<h3>2. 干扰反而部分保护了系统免受诱骗</h3>
+<p>注意实验 3：干扰 50% + 诱骗 20% = 60.6%，<strong>比单独诱骗 20%（46.9%）还好</strong>。</p>
+<p>原因是：干扰压制了一半信道，假标记可用的信道也少了一半，</p>
+<p>诱骗的攻击面被压缩。</p>
+<p><strong>这不是安全优势，是巧合</strong>——如果敌方把诱骗集中在剩余可用信道上，</p>
+<p>结果会不同。</p>
+<h3>3. 4 信道下诱骗会加速饱和</h3>
+<p>20 信道时，诱骗强度从 20% 加到 100%，覆盖率只从 46.9% 掉到 44.4%（已饱和）。</p>
+<p>4 信道时，从 31.2% 掉到 22.5%（仍在下降）。</p>
+<p><strong>信道越少，诱骗的边际伤害越大</strong>——因为可用的真信号本来就少，</p>
+<p>假信号相对占比更高。</p>
+<h2>设计建议</h2>
+<table><thead><tr><th>威胁</th><th>对策</th></tr></thead><tbody><tr><td>通信干扰</td><td>增加信道数（冗余）；降级到随机搜索仍然能完成部分任务</td></tr><tr><td>假标记诱骗</td><td><strong>标记需要信源认证</strong>；多源交叉验证；限制单信源标记权重</td></tr><tr><td>两者结合</td><td>优先防诱骗——诱骗的伤害是干扰的 1.6 倍</td></tr></tbody></table>
+<h2>复现</h2>
+<pre><code>cd rust
+cargo build --release
+./target/release/swarm_adv</code></pre>
+<h2>可视化</h2>
+<p><code>demo/index.html</code>（双击打开）包含五个场景的回放，</p>
+<p>可以看到无人机被假标记（红 ×）引走的过程。</p>
+<h2>局限</h2>
+<ol>
+<li><strong>假标记强度固定</strong>：真实对抗中敌方会调整诱骗强度、位置策略</li>
+<li><strong>没有信源认证</strong>：真实系统可以用签名/距离验证过滤假标记，</li>
+</ol>
+<p>   本模型假设无人机完全信任信道内容</p>
+<ol>
+<li><strong>静态干扰</strong>：一旦压制就持续，真实对抗中干扰会动态开关</li>
+<li><strong>无对抗性学习</strong>：双方都是固定策略，没有博弈</li>
+</ol></div></body></html>
