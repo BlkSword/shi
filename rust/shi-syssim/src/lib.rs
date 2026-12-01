@@ -25,6 +25,7 @@ pub mod ha_control;
 pub mod multimem;
 pub mod network;
 pub mod swarm;
+pub mod swarm_ops;
 pub mod task;
 
 pub use cluster::{Cluster, ClusterConfig, NodeState};
@@ -35,6 +36,7 @@ pub use ha_control::{HaConfig, HaControlPlane, ReplicaState};
 pub use multimem::{MultiMem, MultiMemConfig, MultiMemStats};
 pub use network::{Network, NetworkConfig, Partition};
 pub use swarm::{Drone, DroneState, Swarm, SwarmConfig, Target};
+pub use swarm_ops::{OpsConfig, OpsStats, OpsSwarm, Role};
 pub use task::{Task, TaskConfig};
 
 /// 仿真结果
